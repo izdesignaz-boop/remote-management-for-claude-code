@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Remote for Claude Code</title>
+<style>
+  :root{color-scheme:dark;--bg:#0f1115;--panel:#181b21;--key:#232730;--line:#333946;--text:#f5f6f8;--muted:#b8c0cd;--ink:#12141a;--c:#ffd21f;
+        --ease-out:cubic-bezier(.23,1,.32,1);font-size:clamp(17px,2.9vmin,23px)}
+  *{box-sizing:border-box;margin:0}
+  body{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:"rail screen" auto "rail keys" 1fr / minmax(0,29vw) minmax(0,1fr);
+       gap:.7rem;padding:.7rem;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
+  button,input{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+  ::selection{background:var(--c);color:var(--ink)}
+  input{caret-color:var(--c)}
+  main,nav{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .note{grid-column:1/-1;padding:1.4rem .4rem;font-size:1.25rem;line-height:1.4;color:var(--muted)}
+  em{font-style:normal;font-family:"Segoe UI Emoji","Noto Color Emoji",sans-serif;line-height:1}
+  button{transition:transform 120ms var(--ease-out),background-color 160ms ease}
+  button:active{transform:scale(.97)}
+
+  nav{grid-area:rail;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(3.1rem,1fr);gap:.4rem;min-height:0;overflow-y:auto}
+  .kindcell{display:flex;flex-direction:column;gap:.4rem;min-width:0;align-items:flex-start}
+  .kindcell .kindbar{gap:.3rem}
+  .kindcell #kinds button{min-height:2rem;font-size:.8rem;padding:.2rem .6rem}
+  #screen{cursor:pointer}
+  #status:empty{display:none}
+  .kindbar{display:flex;flex-wrap:wrap;gap:.35rem}
+  .kindbar button{font:inherit;font-size:.9rem;min-height:2.6rem;padding:.35rem .8rem;border-radius:999px;border:1px solid #3a4456;background:#1b2130;color:#e6ebf5}
+  .kindbar button.on{background:#ffd21f;color:#111;border-color:transparent}
+  #lang{display:inline-flex;flex-wrap:nowrap;gap:0;align-self:flex-start;padding:.12rem;border:1px solid #3a4456;border-radius:999px;background:#151a26}
+  #lang button{min-height:1.7rem;font-size:.72rem;font-weight:600;letter-spacing:.05em;padding:.1rem .6rem;border:0;background:transparent;color:#aab3c5}
+  #lang button.on{background:#ffd21f;color:#111}
+  nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;padding:.2rem;border-radius:.8rem;background:var(--panel);
+             font-size:.95rem;font-weight:600;line-height:1.1;text-align:center}
+  nav em{font-size:1.45rem}
+  nav button.on{background:var(--c);color:var(--ink)}
+
+  #screen{grid-area:screen;display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 1fr;gap:1.4rem;align-items:center;min-height:5.6rem;padding:.7rem 1.1rem;
+          background:var(--panel);border-radius:1rem;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);text-align:left}
+  #screen:active{transform:scale(.99)}
+  #status{font-size:1.25rem;font-weight:600;line-height:1.2;text-wrap:balance}
+  #five:not(:has(b)){grid-column:2/-1;color:var(--muted)}
+  .lim b{display:flex;justify-content:space-between;align-items:baseline;font-size:1.05rem;font-weight:600}
+  .lim b span:last-child{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .lim i{display:block;height:.55rem;margin:.35rem 0;border-radius:1rem;background:var(--line);overflow:hidden}
+  .lim u{display:block;height:100%;background:#5ee59a;transform-origin:left;transition:transform 250ms var(--ease-out)}
+  .lim.mid u{background:#ffc53d}.lim.high u{background:#ff6b5e}
+  .lim small{display:block;font-size:.95rem;color:var(--muted)}
+  .lim.old{opacity:.55}
+
+  main{grid-area:keys;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(min-content,max-content);
+       gap:.6rem;align-content:start;padding:2px}
+  .key{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.65rem;align-content:center;align-items:center;min-height:5.6rem;
+       padding:.7rem .65rem;text-align:left;background:var(--key);border-radius:1rem}
+  .key em{grid-row:1/3;display:grid;place-items:center;width:2.9rem;height:2.9rem;font-size:1.7rem;border-radius:.8rem;
+          background:color-mix(in srgb,var(--c) 22%,transparent)}
+  .key b{align-self:end;font-size:1.08rem;line-height:1.15;overflow-wrap:break-word;min-width:0;hyphens:auto}
+  .key span{align-self:start;margin-top:.2rem;font-size:1rem;line-height:1.25;color:var(--muted)}
+  .key.plain{grid-template-columns:minmax(0,1fr);min-height:4.8rem}
+  .key.plain b{font-size:1.1rem}
+  .key.on{background-color:var(--c);color:var(--ink)}
+  .key.on span{color:var(--ink)}
+  .key.on em{background:#fff8}
+  main h3{grid-column:1/-1;margin-top:.6rem;padding-left:.2rem;font-size:1.2rem;color:var(--c)}
+  .key i{position:absolute;top:0;bottom:0;right:0;width:3.2rem;display:grid;place-items:center;font-style:normal;font-size:1.9rem;color:#8b93a3;border-left:1px solid var(--line)}
+  main.all{grid-template-columns:repeat(2,minmax(0,1fr))}
+  main.all .key{padding-right:3.6rem}
+  .key i.on{color:#ffc53d}
+  #q{grid-column:1/-1;position:sticky;top:0;z-index:1;height:3.4rem;padding:0 1rem;font-size:1.2rem;background:var(--key);border:2px solid var(--line);border-radius:1rem;cursor:text}
+
+  @media (hover:hover) and (pointer:fine){.key:not(.on):hover,nav button:not(.on):hover{background:#2d323d}}
+  @media (prefers-reduced-motion:reduce){button,.lim u{transition:background-color 160ms ease}button:active{transform:none}}
+
+  #pair{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+  #pair[hidden]{display:none}
+  #pair form{display:flex;flex-direction:column;gap:1rem;width:min(80vw,520px);font-size:28px;text-align:center}
+  #pair input,#pair button{font-size:34px;padding:16px;border-radius:16px;text-align:center;background:var(--key)}
+  #pair button{background:var(--c);color:var(--ink);font-weight:700}
+
+  .key:active{transform:scale(.95);transition:transform 600ms var(--ease-out),background-color 160ms ease}
+  main.enter>*{animation:rise 200ms var(--ease-out) both}
+  main.enter>:nth-child(2){animation-delay:30ms}
+  main.enter>:nth-child(3){animation-delay:55ms}
+  main.enter>:nth-child(4){animation-delay:80ms}
+  main.enter>:nth-child(n+5){animation-delay:100ms}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}}
+  .key.pop::before{animation:pop 260ms var(--ease-out)}
+  .key.tick::after{animation:pop 260ms var(--ease-out)}
+  @keyframes pop{from{opacity:0;transform:scale(.4)}60%{transform:scale(1.25)}}
+  @media (prefers-reduced-motion:reduce){
+    .key:active{transform:none}
+    main.enter>*,.key.pop::before,.key.tick::after{animation-name:fade}
+  }
+  @keyframes fade{from{opacity:0}}
+
+  @media (orientation:portrait){
+    :root{font-size:clamp(16px,2.4vmin,22px)}
+    body{grid-template:"screen" auto "rail" auto "keys" 1fr / minmax(0,1fr)}
+    nav{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:repeat(2,4.2rem);grid-auto-columns:6.6rem;overflow-x:auto;overflow-y:hidden}
+    #screen{grid-template-columns:1fr 1fr}
+    #status{grid-column:1/-1}
+    #five:not(:has(b)){grid-column:1/-1}
+    main{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  .key[data-mark="on"]::after,.key[data-mark="used"]::after{position:absolute;top:.4rem;right:.4rem;width:1.15rem;height:1.15rem;display:grid;place-items:center;box-sizing:border-box;border:2px solid #8b93a3;border-radius:.3rem;content:"";font-size:.95rem;font-weight:900;line-height:1}
+  .key[data-mark="used"]::after{content:"✓";background:#5ee59a;border-color:#5ee59a;color:#0b1f13}
+  main.all .key[data-mark]::after{right:3.6rem}
+  .key{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .key.fav::before{content:"★";position:absolute;top:.2rem;left:.45rem;font-size:1.2rem;line-height:1;color:#ffc53d}
+  .key.fav.on::before{color:var(--ink)}
+  .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem}
+  .chips button{min-height:3rem;padding:0 1rem;font-size:1.05rem;font-weight:600;border-radius:2rem;background:var(--key);border:2px solid var(--line)}
+  .chips button.on{background:var(--c);border-color:var(--c);color:var(--ink)}
+  @media (max-width:520px){
+    #screen{grid-template-columns:1fr 1fr;padding:.6rem .7rem;gap:.8rem}
+    #screen .kindcell{grid-column:1/-1}
+    .kindbar button{font-size:.8rem;padding:.3rem .6rem}
+    main{grid-template-columns:minmax(0,1fr)}
+    .key{min-height:4.4rem}
+  }
+  .key b{text-wrap:balance;overflow-wrap:anywhere}
+  .kindbar button:focus-visible{outline:3px solid #ffd21f;outline-offset:2px}
+</style>
+<nav id="rail"></nav>
+<div id="screen">
+  <span class="kindcell">
+    <span id="lang" class="kindbar"></span>
+    <span id="kinds" class="kindbar"></span>
+    <span id="status"></span>
+  </span>
+  <span class="lim" id="five"></span>
+  <span class="lim" id="week"></span>
+</div>
+<main id="grid" class="grouped"></main>
+<div id="pair" hidden>
+  <form id="pairform">
+    <b id="pairtitle"></b>
+    <input id="code" inputmode="numeric" maxlength="6" autocomplete="off">
+    <button id="pairbtn"></button>
+    <span id="pairmsg"></span>
+  </form>
+</div>
+<script>
+  // ---------- languages ----------
+  const LANGS = ["en", "ru", "tr"];
+  const T = {
+    en: {skill: "Skills", connector: "Connectors", agent: "Agents", command: "Commands",
+         fav: "Favorites", all: "All", video: "Video", audio: "Audio", design: "Design", three: "3D", writing: "Writing",
+         docs: "Documents", testing: "Testing", code: "Code", business: "Business", other: "Other",
+         compact: "Compact chat", clear: "New chat", context: "Chat memory", short: "Short answers",
+         inserted: "Inserted. Press Enter in Claude", copied: "Copied. Paste with Ctrl+V", busy: "Clipboard is busy",
+         no_button: "No such button", off: "The remote is off. Run start.bat", started: "Started in Claude",
+         added: "Added to favorites ★", removed: "Removed from favorites",
+         empty: "Nothing here yet. Long press a button to add it to Favorites.",
+         none: "Nothing of this kind is installed on the computer yet.",
+         five: "5 hours", week: "Week", tap: "tap to refresh", at: "at {a}, resets {b}", checked: "Limits checked",
+         limits: "Limits: tap to refresh", connecting: "Connecting…",
+         offline: "No connection to the computer. Check Wi-Fi and run start.bat. The remote reconnects by itself.",
+         pairtitle: "Enter the code from your computer", pairbtn: "Connect", wrong: "Wrong code",
+         locked: "Too many attempts. Wait 5 minutes"},
+    ru: {skill: "Скилы", connector: "Коннекторы", agent: "Агенты", command: "Команды",
+         fav: "Избранное", all: "Все", video: "Видео", audio: "Звук", design: "Дизайн", three: "3D", writing: "Тексты",
+         docs: "Документы", testing: "Проверка", code: "Код", business: "Бизнес", other: "Остальное",
+         compact: "Сжать чат", clear: "Новый чат", context: "Память чата", short: "Отвечать коротко",
+         inserted: "Вставлено. Нажмите Enter в Claude", copied: "Скопировано. Вставьте Ctrl+V", busy: "Буфер обмена занят",
+         no_button: "Нет такой кнопки", off: "Пульт выключен. Запустите start.bat", started: "Запущено в Claude",
+         added: "Добавлено в избранное ★", removed: "Убрано из избранного",
+         empty: "Здесь пока пусто. Подержите палец на кнопке, и она попадёт в избранное.",
+         none: "На компьютере пока ничего такого не установлено.",
+         five: "5 часов", week: "Неделя", tap: "нажмите, обновить", at: "на {a}, сброс {b}", checked: "Лимиты проверены",
+         limits: "Лимиты: нажмите, чтобы обновить", connecting: "Подключаюсь…",
+         offline: "Нет связи с компьютером. Проверьте Wi-Fi и запустите start.bat, пульт подключится сам.",
+         pairtitle: "Введите код с компьютера", pairbtn: "Подключить", wrong: "Неверный код",
+         locked: "Слишком много попыток. Подождите 5 минут"},
+    tr: {skill: "Beceriler", connector: "Bağlayıcılar", agent: "Ajanlar", command: "Komutlar",
+         fav: "Favoriler", all: "Tümü", video: "Video", audio: "Ses", design: "Tasarım", three: "3B", writing: "Metinler",
+         docs: "Belgeler", testing: "Kontrol", code: "Kod", business: "İş", other: "Diğer",
+         compact: "Sohbeti sıkıştır", clear: "Yeni sohbet", context: "Sohbet belleği", short: "Kısa cevap",
+         inserted: "Eklendi. Claude'da Enter'a basın", copied: "Kopyalandı. Ctrl+V ile yapıştırın", busy: "Pano meşgul",
+         no_button: "Böyle bir düğme yok", off: "Kumanda kapalı. start.bat'ı çalıştırın", started: "Claude'da başlatıldı",
+         added: "Favorilere eklendi ★", removed: "Favorilerden çıkarıldı",
+         empty: "Henüz burada bir şey yok. Favorilere eklemek için bir düğmeye basılı tutun.",
+         none: "Bilgisayarda henüz bu türden bir şey yok.",
+         five: "5 saat", week: "Hafta", tap: "yenilemek için dokun", at: "{a}, sıfırlanma: {b}", checked: "Limitler kontrol edildi",
+         limits: "Limitler: yenilemek için dokun", connecting: "Bağlanıyor…",
+         offline: "Bilgisayarla bağlantı yok. Wi-Fi'yi kontrol edip start.bat'ı çalıştırın.",
+         pairtitle: "Bilgisayardaki kodu girin", pairbtn: "Bağlan", wrong: "Yanlış kod",
+         locked: "Çok fazla deneme. 5 dakika bekleyin"}
+  };
+  const browserLang = (navigator.language || "").slice(0, 2);
+  let lang = LANGS.includes(localStorage.lang) ? localStorage.lang : LANGS.includes(browserLang) ? browserLang : "en";
+  const t = key => T[lang][key] || key;
+
+  // ---------- categories: guessed from the skill's name first, then its description ----------
+  const CATEGORIES = [
+    ["video", "🎬", "#ffd21f", /video|ffmpeg|film|animat|motion|youtube|shorts/],
+    ["audio", "🔊", "#5ee5d0", /sound|audio|voice|music|speech/],
+    ["three", "🧊", "#8fb4ff", /\b3d\b|blender|mesh|sculpt|\brig/],
+    ["design", "🎨", "#ff9ecb", /design|\bui\b|\bux\b|\bcss|icon|logo|canvas|figma|layout/],
+    ["docs", "📄", "#c8d0e0", /pdf|docx|xlsx|pptx|document|slide|spreadsheet|research/],
+    ["writing", "✍️", "#ffb36b", /writ|article|script|story|copy|blog|translat/],
+    ["testing", "🧪", "#7ee58a", /test|review|\bqa\b|debug|secur|audit|lint/],
+    ["code", "🛠️", "#b79cff", /code|\bgit\b|deploy|build|\bapi\b|database|python|react|java|server|docker/],
+    ["business", "💼", "#e8d27a", /market|\bseo\b|e-?mail|finance|invoice|sales|business/],
+    ["other", "🧩", "#ffd21f", /./]];
+  function categoryOf(item) {
+    const name = item.id.toLowerCase(), desc = item.desc.toLowerCase();
+    return (CATEGORIES.slice(0, -1).find(c => c[3].test(name)) || CATEGORIES.find(c => c[3].test(desc)) || CATEGORIES.at(-1))[0];
+  }
+  const KINDS = ["skill", "connector", "agent", "command"];
+  const KIND_ICON = {connector: "🔌", agent: "🤖", command: "⌨️"};
+
+  // ---------- state ----------
+  const auth = () => ({"X-Dashboard": "1", "X-Key": localStorage.getItem("pultKey") || ""});
+  async function get(path) {
+    const r = await fetch(path, {headers: auth()});
+    if (r.status === 401) pair.hidden = false;
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
+  const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent: text || "", className: cls || ""});
+  let items = [], byId = new Map(), loaded = false, timer, pending = null, usage = null;
+  let kind = KINDS.includes(sessionStorage.kind) ? sessionStorage.kind : "skill";
+  let page = sessionStorage.page || "all";
+  let favs = new Set(JSON.parse(localStorage.favs || "[]"));
+  let session = {on: new Set(), used: new Set()};
+  const statusBox = document.getElementById("status");
+  function say(text) {
+    statusBox.textContent = text;
+    clearTimeout(timer);
+    timer = setTimeout(() => statusBox.textContent = "", 6000);
+  }
+  const labelOf = item => item.kind === "command" ? t(item.id === "t:short" ? "short" : item.id) : item.label;
+
+  // ---------- buttons ----------
+  async function send(item) {
+    let code;
+    try {
+      const r = await fetch("/insert", {method: "POST", headers: {...auth(), "X-Lang": lang}, body: item.id});
+      if (r.status === 401) { pair.hidden = false; return; }
+      code = (await r.json()).msg;
+    } catch { code = "off"; }
+    say(`${t(code)}: ${labelOf(item)}`);
+    if (code === "inserted") pending = {item, was: session.used.has(item.id), t: Date.now()};
+  }
+  // A square in the corner: connected in the open Claude session. A tick: already used there.
+  function paint(b) {
+    const id = b.dataset.id;
+    const mark = session.used.has(id) ? "used" : session.on.has(id) ? "on" : "";
+    if (b.dataset.mark === "on" && mark === "used") b.classList.add("tick");
+    b.dataset.mark = mark;
+  }
+  // Long press adds a button to Favorites or removes it.
+  function hold(b, id) {
+    let wait, x, y;
+    const stop = () => clearTimeout(wait);
+    b.classList.toggle("fav", favs.has(id));
+    b.onpointerdown = e => {
+      b.held = false; x = e.clientX; y = e.clientY; stop();
+      if (e.button) return;
+      wait = setTimeout(() => {
+        b.held = true;
+        const added = !favs.has(id);
+        added ? favs.add(id) : favs.delete(id);
+        localStorage.favs = JSON.stringify([...favs]);
+        b.classList.toggle("fav", added);
+        b.classList.toggle("pop", added);
+        navigator.vibrate?.(40);
+        say(t(added ? "added" : "removed"));
+        if (page === "fav") { const top = grid.scrollTop; draw(); grid.scrollTop = top; }
+      }, 600);
+    };
+    b.onpointermove = e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 12) stop(); };
+    b.onpointerup = b.onpointercancel = b.onpointerleave = stop;
+    b.oncontextmenu = e => e.preventDefault();
+  }
+  function key(item) {
+    const cat = CATEGORIES.find(c => c[0] === categoryOf(item));
+    const b = el("button", "", "key");
+    b.style.setProperty("--c", cat[2]);
+    b.dataset.id = item.id;
+    paint(b);
+    hold(b, item.id);
+    b.append(el("em", KIND_ICON[item.kind] || cat[1]), el("b", labelOf(item)), el("span", item.desc || item.id.replace(/^[ac]:/, "")));
+    b.onclick = () => {
+      if (b.held) return;
+      grid.querySelector(".key.on")?.classList.remove("on");
+      b.classList.add("on");
+      send(item);
+    };
+    return b;
+  }
+
+  // ---------- drawing ----------
+  function pages() {
+    const list = [["fav", "⭐", "#ffd21f"], ["all", "🗂️", "#ffd21f"]];
+    if (kind === "skill") {
+      const present = new Set(items.filter(i => i.kind === "skill").map(categoryOf));
+      for (const c of CATEGORIES) if (present.has(c[0])) list.push(c);
+    }
+    return list;
+  }
+  let entering;
+  function enter() {
+    grid.classList.remove("enter");
+    void grid.offsetWidth;
+    grid.classList.add("enter");
+    clearTimeout(entering);
+    entering = setTimeout(() => grid.classList.remove("enter"), 400);
+  }
+  function chip(text, on, click) {
+    const b = el("button", text, on ? "on" : "");
+    b.onclick = e => { e.stopPropagation(); click(); };
+    return b;
+  }
+  function draw() {
+    document.documentElement.lang = lang;
+    pairtitle.textContent = t("pairtitle");
+    pairbtn.textContent = t("pairbtn");
+    document.getElementById("lang").replaceChildren(...LANGS.map(l =>
+      chip(l.toUpperCase(), l === lang, () => { lang = localStorage.lang = l; draw(); showUsage(); })));
+    if (!loaded) return;
+    document.getElementById("kinds").replaceChildren(...KINDS.map(k =>
+      chip(`${t(k)} ${items.filter(i => i.kind === k).length}`, k === kind, () => {
+        kind = sessionStorage.kind = k; page = sessionStorage.page = "all"; draw(); enter();
+      })));
+    const list = pages();
+    if (!list.some(p => p[0] === page)) page = "all";
+    rail.replaceChildren(...list.map(([id, icon, color]) => {
+      const b = el("button", "", id === page ? "on" : "");
+      b.append(el("em", icon), el("span", t(id)));
+      b.style.setProperty("--c", color);
+      b.onclick = () => { page = sessionStorage.page = id; draw(); enter(); };
+      return b;
+    }));
+    document.body.style.setProperty("--c", list.find(p => p[0] === page)[2]);
+    const shown = (page === "fav" ? [...favs].map(id => byId.get(id)).filter(Boolean)
+      : items.filter(i => i.kind === kind && (page === "all" || categoryOf(i) === page)))
+      .sort((a, b) => (favs.has(b.id) - favs.has(a.id)) || labelOf(a).localeCompare(labelOf(b)));
+    grid.replaceChildren(...shown.map(key));
+    if (!shown.length) grid.append(el("span", t(page === "fav" ? "empty" : "none"), "note"));
+    grid.scrollTop = 0;
+  }
+
+  // ---------- limits ----------
+  const when = d => d.toLocaleString(lang, d.toDateString() === new Date().toDateString()
+    ? {hour: "2-digit", minute: "2-digit"} : {day: "numeric", month: "short"});
+  function meter(box, name, w, at) {
+    const over = Date.now() > Date.parse(w.reset), old = over || Date.now() - Date.parse(at) > 30 * 60000;
+    const bar = el("i"), fill = el("u"), head = el("b");
+    fill.style.transform = `scaleX(${over ? 0 : w.pct / 100})`;
+    bar.append(fill);
+    head.append(el("span", name), el("span", over ? "?" : w.pct + "%"));
+    box.className = "lim" + (old ? " old" : "") + (over || w.pct < 60 ? "" : w.pct < 85 ? " mid" : " high");
+    box.replaceChildren(head, bar, el("small", over ? t("tap") :
+      t("at").replace("{a}", when(new Date(at))).replace("{b}", when(new Date(w.reset)))));
+  }
+  function showUsage() {
+    if (usage) { meter(five, t("five"), usage.five, usage.at); meter(week, t("week"), usage.week, usage.at); }
+    else { five.textContent = t("limits"); week.textContent = ""; }
+  }
+  const refresh = () => get("/usage").then(u => { usage = u; }, () => { usage = null; }).then(showUsage);
+
+  // ---------- start ----------
+  const readSession = () => get("/session").then(d => {
+    session = {on: new Set(d.on), used: new Set(d.used)};
+    if (pending) {
+      if (session.used.has(pending.item.id) && !pending.was) { say(`${t("started")}: ${labelOf(pending.item)}`); pending = null; }
+      else if (Date.now() - pending.t > 120000) pending = null;
+    }
+    grid.querySelectorAll(".key").forEach(paint);
+  }).catch(() => {});
+  const readItems = () => get("/items").then(d => { items = d; byId = new Map(d.map(i => [i.id, i])); loaded = true; });
+  function load() {
+    readItems().then(draw).catch(() => {
+      grid.replaceChildren(el("span", t("offline"), "note"));
+      setTimeout(load, 5000);
+    });
+  }
+  grid.replaceChildren(el("span", t("connecting"), "note"));
+  draw();
+  load();
+  refresh();
+  setTimeout(readSession);
+  setInterval(() => { if (!document.hidden) readSession(); }, 3000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 10000);
+  setInterval(() => readItems().catch(() => {}), 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  document.getElementById("screen").onclick = () => refresh().then(() => say(t("checked")));
+  pairform.onsubmit = async e => {
+    e.preventDefault();
+    const r = await fetch("/pair", {method: "POST", headers: {"X-Dashboard": "1"}, body: code.value});
+    const data = await r.json();
+    if (!r.ok) { pairmsg.textContent = t(data.msg); return; }
+    localStorage.setItem("pultKey", data.key);
+    location.reload();
+  };
+</script>
+</html>
