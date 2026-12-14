@@ -91,6 +91,14 @@ def collect():
             found += [(f, f.stem) for f in root.glob("commands/*.md")]
             for f, fallback in sorted(found):
                 add("skill", f"{plugin}:{fallback}", fallback, meta(f, fallback)[1])
+    # Plugins synced by the Claude app: one button per skill not listed yet.
+    have = {k.split(":")[-1] for k in items}
+    for f in sorted(CLAUDE.glob("plugins/synced/*/*/skills/*/SKILL.md")):
+        name = f.parent.name
+        if "~" in str(f) or name in have:
+            continue
+        have.add(name)
+        add("skill", f"{f.parts[-4]}:{name}", name, meta(f, name)[1])
     agents = [meta(f, f.stem) for f in sorted(CLAUDE.glob("agents/*.md"))]
     for name, desc in agents + [("Explore", ""), ("Plan", ""), ("general-purpose", "")]:
         add("agent", "a:" + name, name, desc)

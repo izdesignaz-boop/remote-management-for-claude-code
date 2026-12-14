@@ -19,6 +19,8 @@ skill, agent or connector appears in the Claude desktop app on your computer. Yo
 ## Features
 
 - Your own skills, plugin skills, agents and connectors become buttons automatically, sorted by task.
+- Sections by topic (YouTube, video, design, web design, games, 3D, documents and more) hold skills, connectors,
+  agents and commands together. Tap a type button to filter.
 - Long press a button to keep it in Favorites.
 - Plan limits (5 hours and week) on the same screen.
 - Marks what the current Claude session has connected and already used.

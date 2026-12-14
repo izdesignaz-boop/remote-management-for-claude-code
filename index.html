@@ -121,6 +121,20 @@
   }
   .key b{text-wrap:balance;overflow-wrap:anywhere}
   .kindbar button:focus-visible{outline:3px solid #ffd21f;outline-offset:2px}
+  /* Compact header: types in one row, language in the corner, limits below. */
+  #screen{grid-template-columns:1fr 1fr;gap:.5rem 1.2rem;min-height:0;padding:.55rem .7rem}
+  #screen .kindcell{grid-column:1/-1;flex-direction:row;align-items:stretch;gap:.4rem}
+  #screen #kinds{order:0;flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+  #screen #kinds button{min-height:2.75rem;padding:.15rem .25rem;font-size:.85rem;line-height:1.15;overflow-wrap:anywhere}
+  #screen #lang{order:1;align-self:stretch;padding:0;border:0;background:none}
+  #screen #lang button{min-width:2.75rem;min-height:2.75rem;padding:0;border:1px solid #3a4456;border-radius:999px;background:#151a26;color:#aab3c5;font-size:.75rem}
+  .lim b{font-size:.95rem}
+  .lim b span:last-child{font-size:1.35rem}
+  .lim i{height:.4rem;margin:.2rem 0}
+  .lim small{font-size:.8rem}
+  @media (max-width:520px){#screen #kinds button{font-size:.72rem}}
+  /* Fade on the right: more sections to swipe to. */
+  @media (orientation:portrait){nav.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}}
 </style>
 <nav id="rail"></nav>
 <div id="screen">
@@ -146,7 +160,7 @@
   const LANGS = ["en", "ru", "tr"];
   const T = {
     en: {skill: "Skills", connector: "Connectors", agent: "Agents", command: "Commands",
-         fav: "Favorites", all: "All", video: "Video", audio: "Audio", design: "Design", three: "3D", writing: "Writing",
+         fav: "Favorites", all: "All", youtube: "YouTube", games: "Games", styles: "Styles", economy: "Save tokens", web: "Web design", agents: "AI agents", video: "Video", audio: "Audio", design: "Design", three: "3D", writing: "Writing",
          docs: "Documents", testing: "Testing", code: "Code", business: "Business", other: "Other",
          compact: "Compact chat", clear: "New chat", context: "Chat memory", short: "Short answers",
          inserted: "Inserted. Press Enter in Claude", copied: "Copied. Paste with Ctrl+V", busy: "Clipboard is busy",
@@ -160,7 +174,7 @@
          pairtitle: "Enter the code from your computer", pairbtn: "Connect", wrong: "Wrong code",
          locked: "Too many attempts. Wait 5 minutes"},
     ru: {skill: "Скилы", connector: "Коннекторы", agent: "Агенты", command: "Команды",
-         fav: "Избранное", all: "Все", video: "Видео", audio: "Звук", design: "Дизайн", three: "3D", writing: "Тексты",
+         fav: "Избранное", all: "Все", youtube: "YouTube", games: "Игры", styles: "Стили", economy: "Экономия", web: "Веб-дизайн", agents: "Агенты ИИ", video: "Видео", audio: "Звук", design: "Дизайн", three: "3D", writing: "Тексты",
          docs: "Документы", testing: "Проверка", code: "Код", business: "Бизнес", other: "Остальное",
          compact: "Сжать чат", clear: "Новый чат", context: "Память чата", short: "Отвечать коротко",
          inserted: "Вставлено. Нажмите Enter в Claude", copied: "Скопировано. Вставьте Ctrl+V", busy: "Буфер обмена занят",
@@ -174,7 +188,7 @@
          pairtitle: "Введите код с компьютера", pairbtn: "Подключить", wrong: "Неверный код",
          locked: "Слишком много попыток. Подождите 5 минут"},
     tr: {skill: "Beceriler", connector: "Bağlayıcılar", agent: "Ajanlar", command: "Komutlar",
-         fav: "Favoriler", all: "Tümü", video: "Video", audio: "Ses", design: "Tasarım", three: "3B", writing: "Metinler",
+         fav: "Favoriler", all: "Tümü", youtube: "YouTube", games: "Oyunlar", styles: "Stiller", economy: "Tasarruf", web: "Web tasarım", agents: "YZ ajanları", video: "Video", audio: "Ses", design: "Tasarım", three: "3B", writing: "Metinler",
          docs: "Belgeler", testing: "Kontrol", code: "Kod", business: "İş", other: "Diğer",
          compact: "Sohbeti sıkıştır", clear: "Yeni sohbet", context: "Sohbet belleği", short: "Kısa cevap",
          inserted: "Eklendi. Claude'da Enter'a basın", copied: "Kopyalandı. Ctrl+V ile yapıştırın", busy: "Pano meşgul",
@@ -193,22 +207,30 @@
   const t = key => T[lang][key] || key;
 
   // ---------- categories: guessed from the skill's name first, then its description ----------
+  // [id, icon, color, words in the name, stronger words in the description (only if no name matched)]
   const CATEGORIES = [
-    ["video", "🎬", "#ffd21f", /video|ffmpeg|film|animat|motion|youtube|shorts/],
-    ["audio", "🔊", "#5ee5d0", /sound|audio|voice|music|speech/],
-    ["three", "🧊", "#8fb4ff", /\b3d\b|blender|mesh|sculpt|\brig/],
-    ["design", "🎨", "#ff9ecb", /design|\bui\b|\bux\b|\bcss|icon|logo|canvas|figma|layout/],
-    ["docs", "📄", "#c8d0e0", /pdf|docx|xlsx|pptx|document|slide|spreadsheet|research/],
-    ["writing", "✍️", "#ffb36b", /writ|article|script|story|copy|blog|translat/],
-    ["testing", "🧪", "#7ee58a", /test|review|\bqa\b|debug|secur|audit|lint/],
-    ["code", "🛠️", "#b79cff", /code|\bgit\b|deploy|build|\bapi\b|database|python|react|java|server|docker/],
-    ["business", "💼", "#e8d27a", /market|\bseo\b|e-?mail|finance|invoice|sales|business/],
+    ["youtube", "📺", "#ff6ba8", /youtube|\byt[- ]|shorts|short.video|social|crosspost|\bseo\b|metricool/, /youtube/],
+    ["games", "🎮", "#aacc12", /\bgames?\b|genre-|godot|unity|unreal|gdscript/, /game development|video games?/],
+    ["styles", "🖌️", "#d9a86c", /-style\b|-mood\b|-worlds\b|console-eras|horror|retro(?!p)|\bnoir\b/],
+    ["three", "🧊", "#8fb4ff", /\b3d\b|blender|mesh|sculpt|\brig|retopo|\buv\b|texture|-artist|vfx|hair-|lod-|set-dressing|lookdev|material|lighting|render|compositing|cloth|physics|geometry|hard-surface|collision|scene/, /blender|\b3d\b/],
+    ["video", "🎬", "#ffd21f", /video|ffmpeg|film|animat|motion|remotion|hyperframes|higgsfield/, /\bvideos?\b/],
+    ["audio", "🔊", "#5ee5d0", /sound|audio|voice(?!.*brand)|music|speech|elevenlabs|earshot/, /\baudio\b|\bsound/],
+    ["economy", "💰", "#7ee58a", /token(?!-decimals)|compact|^clear$|^context$|^t:short$|context.budget|cost|usage/],
+    ["web", "🌐", "#2fb4ff", /\bui\b|\bux\b|frontend(?!-patterns)|\bcss|web.design|interfaces|accessib|a11y|landing-page|layout|impeccable/, /user interface|frontend design|website/],
+    ["design", "🎨", "#ff9ecb", /design(?!.*(system|api))|icon|logo|canvas|figma|diagram|chart|dataviz|poster|brand/, /graphic|\blogo|poster|visual design/],
+    ["docs", "📄", "#c8d0e0", /pdf|docx|xlsx|pptx|\bdocs?\b|document|drive|slides?\b|sheets|spreadsheet|research|pubmed|biorxiv|chembl|clinical|scientific/, /\bpdf\b|spreadsheet|documents?\b/],
+    ["writing", "✍️", "#ffb36b", /writ|article|script|scenar|story|copy|blog|humaniz|translat/, /copywrit|article|screenplay/],
+    ["testing", "🧪", "#9be37a", /test|\btdd\b|review|\bqa\b|debug|secur|audit|lint|playwright|devtools|verif/, /\btests?\b|testing|security/],
+    ["agents", "🤖", "#9d7dff", /agent|\bloop|orchestr|swarm|advisor|^a:/, /\bagents?\b/],
+    ["code", "🛠️", "#b79cff", /patterns|coding|code|\bgit|deploy|build|\bapi\b|database|postgres|python|react|java|server|docker|vercel|firecrawl|terminal|kubernetes|network/, /codebase|\bcode\b|developer|\bapi\b|database/],
+    ["business", "💼", "#e8d27a", /market|e-?mail|gmail|calendar|slack|notion|linear|asana|finance|invoice|sales|business|billing|investor|customer|defi|x402/, /invoice|sales|marketing|finance|business/],
     ["other", "🧩", "#ffd21f", /./]];
   function categoryOf(item) {
-    const name = item.id.toLowerCase(), desc = item.desc.toLowerCase();
-    return (CATEGORIES.slice(0, -1).find(c => c[3].test(name)) || CATEGORIES.find(c => c[3].test(desc)) || CATEGORIES.at(-1))[0];
+    const name = item.id.toLowerCase().replace(/^c:/, ""), desc = item.desc.toLowerCase();
+    return (CATEGORIES.slice(0, -1).find(c => c[3].test(name)) || CATEGORIES.find(c => c[4]?.test(desc)) || CATEGORIES.at(-1))[0];
   }
   const KINDS = ["skill", "connector", "agent", "command"];
+  const ORDER = ["connector", "agent", "command", "skill"];
   const KIND_ICON = {connector: "🔌", agent: "🤖", command: "⌨️"};
 
   // ---------- state ----------
@@ -221,7 +243,7 @@
   }
   const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent: text || "", className: cls || ""});
   let items = [], byId = new Map(), loaded = false, timer, pending = null, usage = null;
-  let kind = KINDS.includes(sessionStorage.kind) ? sessionStorage.kind : "skill";
+  let kind = KINDS.includes(sessionStorage.only) ? sessionStorage.only : "";
   let page = sessionStorage.page || "all";
   let favs = new Set(JSON.parse(localStorage.favs || "[]"));
   let session = {on: new Set(), used: new Set()};
@@ -295,10 +317,8 @@
   // ---------- drawing ----------
   function pages() {
     const list = [["fav", "⭐", "#ffd21f"], ["all", "🗂️", "#ffd21f"]];
-    if (kind === "skill") {
-      const present = new Set(items.filter(i => i.kind === "skill").map(categoryOf));
-      for (const c of CATEGORIES) if (present.has(c[0])) list.push(c);
-    }
+    const present = new Set(items.filter(i => !kind || i.kind === kind).map(categoryOf));
+    for (const c of CATEGORIES) if (present.has(c[0])) list.push(c);
     return list;
   }
   let entering;
@@ -318,12 +338,14 @@
     document.documentElement.lang = lang;
     pairtitle.textContent = t("pairtitle");
     pairbtn.textContent = t("pairbtn");
-    document.getElementById("lang").replaceChildren(...LANGS.map(l =>
-      chip(l.toUpperCase(), l === lang, () => { lang = localStorage.lang = l; draw(); showUsage(); })));
+    const next = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+    const flip = chip(lang.toUpperCase(), false, () => { lang = localStorage.lang = next; draw(); showUsage(); });
+    flip.setAttribute("aria-label", `Language: ${lang.toUpperCase()}, next ${next.toUpperCase()}`);
+    document.getElementById("lang").replaceChildren(flip);
     if (!loaded) return;
     document.getElementById("kinds").replaceChildren(...KINDS.map(k =>
       chip(`${t(k)} ${items.filter(i => i.kind === k).length}`, k === kind, () => {
-        kind = sessionStorage.kind = k; page = sessionStorage.page = "all"; draw(); enter();
+        kind = sessionStorage.only = kind === k ? "" : k; draw(); enter();
       })));
     const list = pages();
     if (!list.some(p => p[0] === page)) page = "all";
@@ -336,8 +358,8 @@
     }));
     document.body.style.setProperty("--c", list.find(p => p[0] === page)[2]);
     const shown = (page === "fav" ? [...favs].map(id => byId.get(id)).filter(Boolean)
-      : items.filter(i => i.kind === kind && (page === "all" || categoryOf(i) === page)))
-      .sort((a, b) => (favs.has(b.id) - favs.has(a.id)) || labelOf(a).localeCompare(labelOf(b)));
+      : items.filter(i => (!kind || i.kind === kind) && (page === "all" || categoryOf(i) === page)))
+      .sort((a, b) => (favs.has(b.id) - favs.has(a.id)) || (ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)) || labelOf(a).localeCompare(labelOf(b)));
     grid.replaceChildren(...shown.map(key));
     if (!shown.length) grid.append(el("span", t(page === "fav" ? "empty" : "none"), "note"));
     grid.scrollTop = 0;
@@ -396,5 +418,14 @@
     localStorage.setItem("pultKey", data.key);
     location.reload();
   };
+</script>
+<script>
+(() => {
+  const nav = document.querySelector("nav");
+  const more = () => nav.classList.toggle("more", nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4);
+  nav.addEventListener("scroll", more, {passive: true});
+  addEventListener("resize", more);
+  new MutationObserver(more).observe(nav, {childList: true});
+})();
 </script>
 </html>
