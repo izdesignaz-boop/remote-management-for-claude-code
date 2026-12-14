@@ -39,7 +39,7 @@
   #screen{grid-area:screen;display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 1fr;gap:1.4rem;align-items:center;min-height:5.6rem;padding:.7rem 1.1rem;
           background:var(--panel);border-radius:1rem;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);text-align:left}
   #screen:active{transform:scale(.99)}
-  #status{font-size:1.25rem;font-weight:600;line-height:1.2;text-wrap:balance}
+  #status{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:4;width:max-content;max-width:92vw;padding:.7rem 1.1rem;background:var(--key);border:2px solid var(--line);border-radius:1rem;pointer-events:none;font-size:1.25rem;font-weight:600;line-height:1.2;text-align:center;text-wrap:balance}
   #five:not(:has(b)){grid-column:2/-1;color:var(--muted)}
   .lim b{display:flex;justify-content:space-between;align-items:baseline;font-size:1.05rem;font-weight:600}
   .lim b span:last-child{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
